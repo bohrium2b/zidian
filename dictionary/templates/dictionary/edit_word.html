@@ -1,0 +1,70 @@
+{% extends "layout.html" %}
+{% block title %}Edit Word{% endblock %}
+{% block content %}
+<div class="container mt-5">
+    <h2>Edit Word</h2>
+    <form id="editWordForm">
+        <div class="mb-3">
+            <label for="wordInput" class="form-label">Word</label>
+            <input type="text" class="form-control" id="wordInput" value="{{ word.text }}">
+        </div>
+        <div class="mb-3">
+            <label for="definitionInput" class="form-label">Definition</label>
+            <textarea class="form-control" id="definitionInput" rows="3">{{ word.definition }}</textarea>
+        </div>
+        <div class="mb-3">
+            <label for="partOfSpeechInput" class="form-label">Part of Speech</label>
+            <input type="text" class="form-control" id="partOfSpeechInput" value="{{ word.part_of_speech }}">
+        </div>
+        <div class="mb-3">
+            <label for="pinyinInput" class="form-label">Pinyin</label>
+            <input type="text" class="form-control" id="pinyinInput" value="{{ word.pinyin }}">
+        </div>
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+    </form>
+    <div id="edit-word-result" class="mt-4"></div>
+    <script>
+        $('#editWordForm').on('submit', function(event) {
+            event.preventDefault();
+            const wordId = {{ word.id }};
+            const word = $('#wordInput').val();
+            const definition = $('#definitionInput').val();
+            const partOfSpeech = $('#partOfSpeechInput').val();
+            const pinyin = $('#pinyinInput').val();
+            const query = `
+            mutation {
+                updateWord(id: ${wordId}, text: "${word}", definition: "${definition}", partOfSpeech: "${partOfSpeech}", pinyin: "${pinyin}") {
+                    word {
+                        id
+                        text
+                        definition
+                        partOfSpeech
+                        pinyin
+                    }
+                }
+            }`;
+            $.ajax({
+                url: '/graphql/',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ query: query }),
+                success: function (response) {
+                    const data = response.data.updateWord.word;
+                    $('#edit-word-result').html(`
+                        <h3>Word Updated:</h3>
+                        <p><strong>ID:</strong> ${data.id}</p>
+                        <p><strong>Text:</strong> ${data.text}</p>
+                        <p><strong>Definition:</strong> ${data.definition}</p>
+                        <p><strong>Part of Speech:</strong> ${data.partOfSpeech}</p>
+                        <p><strong>Pinyin:</strong> ${data.pinyin}</p>
+                    `);
+                },
+                error: function (error) {
+                    console.error('Error updating word:', error);
+                }
+            });
+        });
+        
+    </script>
+</div>
+{% endblock %}

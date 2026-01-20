@@ -1,0 +1,101 @@
+{% extends "layout.html" %}
+{% block content %}
+<script>
+    function newWord(word, definition, partOfSpeech, pinyin) {
+        const query = `
+        mutation {
+            createWord(text: "${word}", definition: "${definition}", partOfSpeech: "${partOfSpeech}", pinyin: "${pinyin}") {
+                word {
+                    id
+                    text
+                    definition
+                }
+            }
+        }`;
+        $.ajax({
+            url: '/graphql/',
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({ query: query }),
+            success: function (response) {
+                const data = response.data.createWord.word;
+                console.log('New word added:', data);
+                $('#new-word-result').html(`
+                    <h3>New Word Added:</h3>
+                    <p><strong>ID:</strong> ${data.id}</p>
+                    <p><strong>Word:</strong> ${data.text}</p>
+                    <p><strong>Definition:</strong> ${data.definition}</p>
+                `);
+            },
+            error: function (error) {
+                console.error('Error adding new word:', error);
+            }
+        });
+
+    }
+
+    function getDictionaryLookup(text, callback) {
+        const query = `
+            query {
+                dictionaryLookup(text: "${text}") {
+                    text
+                    entry
+                }
+            }`;
+        $.ajax({
+            url: '/graphql/',
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({ query: query }),
+            success: function (response) {
+                callback(response);
+            },
+            error: function (error) {
+                console.error('Error fetching dictionary lookup:', error);
+            }
+        });
+    }
+
+    function lookupWord() {
+        const word = $('#wordInput').val();
+        getDictionaryLookup(word, function (response) {
+            const data = response.data.dictionaryLookup;
+            if (!data) {
+                $('#definition-lookup-result').html(`<p class="text-danger">Definition not found for "${word}".</p>`);
+                return;
+            }
+            $('#definition-lookup-result').html(`
+                    <h3>Definition for "${data.text}":</h3>
+                    <p>${data.entry}</p>
+                `);
+        });
+    }
+</script>
+<div class="container mt-5">
+    <form id="new-word-form"
+        onsubmit="event.preventDefault(); newWord($('#wordInput').val(), $('#definitionInput').val(), $('#partOfSpeechInput').val(), $('#pinyinInput').val());">
+        <div class="mb-3">
+            <label for="wordInput" class="form-label">Word</label>
+            <input type="text" class="form-control" id="wordInput" required>
+        </div>
+        <div class="mb-3">
+            <label for="definitionInput" class="form-label">Definition</label>
+            <textarea class="form-control" id="definitionInput" rows="3" required></textarea>
+            <button type="button" class="btn btn-secondary mt-2"
+                onclick="lookupWord()">Lookup
+                Definition</button>
+            <div id="definition-lookup-result" class="mt-2"></div>
+        </div>
+        <div class="mb-3">
+            <label for="partOfSpeechInput" class="form-label">Part of Speech</label>
+            <input type="text" class="form-control" id="partOfSpeechInput">
+        </div>
+        <div class="mb-3">
+            <label for="pinyinInput" class="form-label">Pinyin</label>
+            <input type="text" class="form-control" id="pinyinInput">
+        </div>
+        <button type="submit" class="btn btn-primary">Add Word</button>
+    </form>
+    <div id="new-word-result" class="mt-4"></div>
+</div>
+{% endblock %}

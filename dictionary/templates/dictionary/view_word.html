@@ -1,0 +1,23 @@
+{% extends "layout.html" %}
+{% block title %}{{ word.text }}{% endblock %}
+{% block content %}
+<div class="container mt-4">
+    <h1>{{ word.text }}</h1>
+    <p>({{ word.part_of_speech }}) {{ word.pinyin }}</p>
+    <p>{{ word.definition }}</p>
+    <hr />
+    <h3>Example Sentences</h3>
+    {% if example_sentences %}
+        <ul class="list-group">
+            {% for sentence in example_sentences %}
+                <li class="list-group-item">
+                    <strong>{{ sentence.sentence }}</strong><br />
+                    <em>{{ sentence.english_translation }}</em>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p>No example sentences available.</p>
+    {% endif %}
+</div>
+{% endblock %}

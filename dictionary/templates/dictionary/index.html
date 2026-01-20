@@ -1,0 +1,115 @@
+{% extends "layout.html" %}
+{%block content %}
+<div class="container mt-5">
+    <script>
+        function getDictionaryLookup(text, callback) {
+            const query = `
+            query {
+                dictionaryLookup(text: "${text}") {
+                    text
+                    entry
+                }
+            }`;
+            $.ajax({
+                url: '/graphql/',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ query: query }),
+                success: function (response) {
+                    callback(response);
+                },
+                error: function (error) {
+                    console.error('Error fetching dictionary lookup:', error);
+                }
+            });
+        }
+
+        function getExampleSentenceGenerate(wordId, callback) {
+            const query = `
+            query {
+                exampleSentenceGenerate(wordId: ${wordId}) {
+                    sentence
+                }
+            }`;
+            $.ajax({
+                url: '/graphql/',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ query: query }),
+                success: function (response) {
+                    callback(response);
+                },
+                error: function (error) {
+                    console.error('Error fetching example sentence:', error);
+                }
+            });
+        }
+
+        function generateExampleSentence() {
+            const wordId = $('#wordSelect').val();
+            getExampleSentenceGenerate(wordId, function (response) {
+                const data = response.data.exampleSentenceGenerate;
+                $('#example-sentence-result').html(`
+                    <h3>Generated Example Sentence:</h3>
+                    <p>${data.sentence}</p>
+                `);
+            });
+        }
+
+        function lookupWord() {
+            const word = $('#wordInput').val();
+            getDictionaryLookup(word, function (response) {
+                const data = response.data.dictionaryLookup;
+                if (!data) {
+                    $('#external-lookup-result').html(`<p class="text-danger">Definition not found for "${word}".</p>`);
+                    return;
+                }
+                $('#external-lookup-result').html(`
+                    <h3>Definition for "${data.text}":</h3>
+                    <p>${data.entry}</p>
+                `);
+            });
+        }
+    </script>
+
+        <h1 class="mb-4">Welcome to the Dictionary App</h1>
+        <div class="mb-3">
+            <label for="wordInput" class="form-label">External Lookup:</label>
+            <input type="text" class="form-control" id="wordInput" placeholder="Type a word...">
+            <button class="btn btn-primary mt-3" onclick="lookupWord()">Look Up</button>
+            <button class="btn btn-success mt-3" onclick="window.location.replace('{% url 'new_word' %}')">Add New Word</button>
+        </div>
+        <div id="external-lookup-result" class="container border border-1 rounded rounded-xl border-gray"></div>
+
+        <hr class="my-5">
+
+        <h2 class="mb-4">All Words</h2>
+        <table class="table">
+            <thead>
+                <tr>
+                    <th scope="col">ID</th>
+                    <th scope="col">Text</th>
+                    <th scope="col">Pinyin</th>
+                    <th scope="col">Definition</th>
+                    <th scope="col">Part of Speech</th>
+                    <th scope="col">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for word in words %}
+                <tr>
+                    <th scope="row">{{ word.id }}</th>
+                    <td>{{ word.text }}</td>
+                    <td>{{ word.pinyin }}</td>
+                    <td>{{ word.definition }}</td>
+                    <td>{{ word.part_of_speech }}</td>
+                    <td>
+                        <a href="{% url 'view_word' word.id %}" class="btn btn-info btn-sm">View</a>
+                        <a href="{% url 'edit_word' word.id %}" class="btn btn-secondary btn-sm">Edit</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+</div>
+{% endblock %}
